@@ -10,7 +10,7 @@
    `POST /np-api/u/job/square-search`，只留 `recruitType=2`（实习），
    再按「公司名匹配 + 方向关键词 + 排除词」过滤。
 2. 用岗位标题、JD 里的技能词、城市、新鲜度打分，写入 `data/jobs.db`。
-3. 读取 `GET /np-api/u/resume/job-resume` 找到配置里的附件简历（默认 `张浩杰-28届-实习六个月`）。
+3. 读取 `GET /np-api/u/resume/job-resume`，**只选择附件简历**（默认 `张浩杰-28届-实习六个月.pdf`）；找不到就中止，**绝不使用「在线简历」**。
 4. 对候选岗位调用 `POST /np-api/u/resume-deliver/deliver` 投递，记录到 `applications` 表。
 5. 默认每次最多投 5 份、每天最多 20 份；同一岗位不会重复投。
 
