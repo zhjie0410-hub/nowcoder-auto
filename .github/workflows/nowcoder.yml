@@ -85,7 +85,7 @@ jobs:
           python -m nowcoder --db data/jobs.db apply $ARGS 2>&1 | tee /tmp/apply.log
           RC=${PIPESTATUS[0]}
           echo "rc=$RC" >> "$GITHUB_OUTPUT"
-          exit 0
+          exit $RC
 
       - name: 回写岗位库与投递记录
         if: always() && steps.gate.outputs.run == 'true'
