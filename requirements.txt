@@ -1,0 +1,1 @@
+# 本项目只用 Python 标准库（urllib / sqlite3 / json），不需要第三方依赖

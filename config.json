@@ -1,0 +1,53 @@
+{
+  "search": {
+    "companies": [
+      {"name": "字节跳动", "query": "字节跳动", "match": ["字节跳动"]},
+      {"name": "滴滴", "query": "滴滴", "match": ["滴滴"]},
+      {"name": "快手", "query": "快手", "match": ["快手"]},
+      {"name": "小红书", "query": "小红书", "match": ["小红书"]},
+      {"name": "得物App", "query": "得物", "match": ["得物"]},
+      {"name": "百度", "query": "百度", "match": ["百度"]},
+      {"name": "NIO蔚来", "query": "蔚来", "match": ["蔚来", "NIO"]},
+      {"name": "美团", "query": "美团", "match": ["美团"]},
+      {"name": "哔哩哔哩", "query": "哔哩哔哩", "match": ["哔哩哔哩", "bilibili"]},
+      {"name": "小米", "query": "小米", "match": ["小米"]},
+      {"name": "网易", "query": "网易", "match": ["网易"]},
+      {"name": "携程", "query": "携程", "match": ["携程"]},
+      {"name": "京东", "query": "京东", "match": ["京东"]},
+      {"name": "腾讯", "query": "腾讯", "match": ["腾讯"]},
+      {"name": "Shopee", "query": "Shopee", "match": ["Shopee", "虾皮"]},
+      {"name": "去哪儿旅行", "query": "去哪儿", "match": ["去哪儿"]},
+      {"name": "货拉拉", "query": "货拉拉", "match": ["货拉拉"]},
+      {"name": "懂车帝", "query": "懂车帝", "match": ["懂车帝"]},
+      {"name": "阶跃星辰", "query": "阶跃星辰", "match": ["阶跃星辰"]},
+      {"name": "第四范式", "query": "第四范式", "match": ["第四范式"]},
+      {"name": "叠纸游戏", "query": "叠纸", "match": ["叠纸"]},
+      {"name": "特斯拉", "query": "特斯拉", "match": ["特斯拉", "TESLA"]},
+      {"name": "传音通讯", "query": "传音", "match": ["传音"]},
+      {"name": "网易有道", "query": "网易有道", "match": ["网易有道"]},
+      {"name": "京东科技", "query": "京东科技", "match": ["京东科技", "京东数科"]}
+    ],
+    "keywords": ["数据分析", "数据科学", "商业分析", "策略运营", "经营分析", "策略分析", "数据挖掘", "数据运营"],
+    "exclude_title_words": [
+      "数据标注", "数据采集", "审核", "客服", "销售", "广告投放", "直播运营", "用户运营", "内容运营",
+      "产品经理", "产品运营", "视觉设计", "交互设计", "测试", "前端", "后端", "开发", "研发", "工程师",
+      "算法", "运维"
+    ],
+    "city": "全国",
+    "page_size": 50,
+    "max_pages": 5,
+    "delay_min": 0.6,
+    "delay_max": 1.2
+  },
+  "match": {
+    "exclude_companies": ["飞未云科", "万宝盛华", "字节跳动"],
+    "dedupe_title": false,
+    "city_preference": ["北京", "上海", "杭州", "深圳", "广州", "成都", "武汉", "南京", "西安", "苏州", "合肥", "重庆", "长沙", "厦门", "青岛", "郑州", "济南", "天津", "香港", "新加坡", "远程"],
+    "score_threshold": 80
+  },
+  "apply": {
+    "max_per_run": 5,
+    "max_per_day": 20,
+    "resume_name": "张浩杰-28届-实习六个月"
+  }
+}

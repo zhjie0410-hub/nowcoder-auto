@@ -1,0 +1,112 @@
+name: 牛客网自动投递
+
+on:
+  schedule:
+    # 工作日（北京时间周一~周五）09/15/21 点各一次；周末不跑
+    - cron: "0 1,7,13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式：full=采集+投递 / collect=只采集 / dryrun=只预检不投"
+        required: false
+        default: "full"
+        type: choice
+        options: [full, collect, dryrun]
+      limit:
+        description: "本次最多投几份（留空用 config.apply.max_per_run）"
+        required: false
+        default: ""
+
+concurrency:
+  group: nowcoder-auto
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  PYTHONUNBUFFERED: "1"
+  TZ: Asia/Shanghai
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 判断是否周末（北京时间；仅定时任务跳过，手动触发不受限）
+        id: gate
+        run: |
+          DOW=$(TZ=Asia/Shanghai date +%u)
+          echo "北京时间星期：$DOW（1=周一 … 7=周日）"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$DOW" -ge 6 ]; then
+            echo "::notice::北京时间双休日（星期 $DOW），本次定时任务跳过"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 检出代码
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 采集岗位
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NOWCODER_COOKIES: ${{ secrets.NOWCODER_COOKIES }}
+        run: |
+          python -m nowcoder --db data/jobs.db collect
+
+      - name: 投递候选岗位
+        id: apply
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NOWCODER_COOKIES: ${{ secrets.NOWCODER_COOKIES }}
+        run: |
+          set +e
+          MODE="${{ inputs.mode }}"
+          [ -z "$MODE" ] && MODE="full"
+          LIMIT="${{ inputs.limit }}"
+          ARGS=""
+          [ -n "$LIMIT" ] && ARGS="--limit $LIMIT"
+          if [ "$MODE" = "dryrun" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "$MODE" = "collect" ]; then
+            echo "仅采集，跳过投递"
+            exit 0
+          fi
+          python -m nowcoder --db data/jobs.db apply $ARGS 2>&1 | tee /tmp/apply.log
+          RC=${PIPESTATUS[0]}
+          echo "rc=$RC" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: 回写岗位库与投递记录
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/jobs.db
+          if git diff --cached --quiet; then
+            echo "岗位库无变化，跳过提交"
+          else
+            git commit -m "chore: 牛客岗位库与投递记录 [skip ci]"
+            git pull --rebase --autostash origin main || true
+            git push origin HEAD:main || echo "::warning::回写失败（可能是分支保护）"
+          fi
+
+      - name: 写入 Step Summary
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          {
+            echo "## 牛客网自动投递"
+            echo '```'
+            python -m nowcoder --db data/jobs.db report || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
