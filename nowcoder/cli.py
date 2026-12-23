@@ -330,19 +330,25 @@ def finalize(con: sqlite3.Connection, cfg: dict) -> None:
 
 
 def find_resume(client: Client, cfg: dict) -> dict:
+    """只选附件简历（例如「张浩杰-28届-实习六个月.pdf」），绝不回退到在线简历。"""
     resp = client.job_resumes()
     items = resp.get("data") or []
     if not isinstance(items, list) or not items:
         raise NowcoderError("牛客没有返回简历列表，可能登录态失效")
     want = str(cfg.get("apply", {}).get("resume_name") or "").strip()
-    name_hits = [r for r in items if want and want in str(r.get("resumeName") or "")]
-    if name_hits:
-        return max(name_hits, key=lambda r: int(r.get("updateTime") or 0))
-    atts = [r for r in items if r.get("attachment") == 1 or r.get("attachment") is True]
-    if atts:
-        return max(atts, key=lambda r: int(r.get("updateTime") or 0))
-    default = [r for r in items if r.get("defaultResume")]
-    return (default or items)[0]
+    attachments = [r for r in items if r.get("attachment") == 1 or r.get("attachment") is True]
+    if want:
+        hits = [r for r in attachments if want in str(r.get("resumeName") or "")]
+        if not hits:
+            names = "、".join(str(r.get("resumeName") or "") for r in items)
+            raise NowcoderError(
+                f"没有找到附件简历「{want}」；不会改用在线简历。当前简历列表：{names}"
+            )
+        return max(hits, key=lambda r: int(r.get("updateTime") or 0))
+    if not attachments:
+        names = "、".join(str(r.get("resumeName") or "") for r in items)
+        raise NowcoderError(f"没有可用的附件简历（不会使用在线简历）；当前简历列表：{names}")
+    return max(attachments, key=lambda r: int(r.get("updateTime") or 0))
 
 
 def cmd_check(client: Client, con: sqlite3.Connection, cfg: dict) -> int:
@@ -408,7 +414,10 @@ def cmd_apply(client: Client, con: sqlite3.Connection, cfg: dict, args) -> int:
 
     chosen = find_resume(client, cfg)
     resume_id = chosen.get("id")
-    print(f"使用简历：{chosen.get('resumeName')} (id={resume_id})")
+    if not (chosen.get("attachment") == 1 or chosen.get("attachment") is True):
+        print("❌ 选中的不是附件简历，停止投递（不会使用在线简历）")
+        return 3
+    print(f"使用简历（附件）：{chosen.get('resumeName')} (id={resume_id})")
 
     sent = already = failed = 0
     for idx, r in enumerate(rows, 1):
